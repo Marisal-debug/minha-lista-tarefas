@@ -1,65 +1,90 @@
 //Etapa 2
 
-const { useState } = require("react");
-
 const chave = "Chave";
 
 const form = document.querySelector(".form");
 const input = document.querySelector(".input");
 const list = document.querySelector(".list");
 
-let [tarefas, setTarefa] = useState(() =>{
-    const tarefasSalvas = localStorage.getItem(chave);
-    return tarefasSalvas ? JSON.parse(tarefasSalvas) : [];
-});
+
+let tarefas = JSON.parse(localStorage.getItem(chave)) || [];
 
 //
-function salvarTarefas(){
-    tarefas.array.forEach(element => {
-        const elemento = {chave: element, concluida: false};
-        JSON.stringify(chave, elemento);
-    });
+function salvarTarefas() {
+    localStorage.setItem(chave, JSON.stringify(tarefas));
 }
 
 //Etapa 3
 
 //
-function adicionarTarefa(texto){
-    const li = {id:chave, textotratado:texto, concluida:false}//Conferir se está correto
-    setTarefa(li);//Conferir se está correto
+function adicionarTarefa(texto) {
+    const novaTarefa = {
+        id: Date.now(),
+        texto: texto,
+        concluida: false
+    }
+    tarefas.push(novaTarefa)
     salvarTarefas();
-    window.location.reload();
+    renderizarTarefas();
+}//
+
+function alternarTarefa(id) {
+    const tarefa = tarefas.find(t => t.id === id);
+    if (tarefa) {
+        tarefa.concluida = !tarefa.concluida;
+        salvarTarefas();
+        renderizarTarefas();
+    }
 }
 
-function alternarTarefa(id){
-    tarefas[id].concluida = !tarefas[id].concluida;
+function removerTarefa(id) {
+    tarefas = tarefas.filter(t => t.id !== id);
     salvarTarefas();
-    window.location.reload();
-}
-
-function removerTarefa(id){
-    tarefas.splice(id,1);
-    salvarTarefas();
-    window.location.reload();
+    renderizarTarefas();
 }
 
 //Etapa 4
 
-function renderizarTarefas(){
+function renderizarTarefas() {
     list.innerHTML = " ";
-    if(tarefas.length == 0){
+
+    if (tarefas.length == 0) {
         list.innerHTML = "Nãe existem itens na lista";
         return;
     }
-    tarefas.forEach(() =>{
-        
+
+    tarefas.forEach((tarefa) => {
+        const li = document.createElement("li");
+
+        const inp = document.createElement("input");
+        inp.type = "checkbox";
+        inp.checked = tarefa.concluida;
+        inp.addEventListener('click', () => alternarTarefa(tarefa.id));
+
+        const span = document.createElement("span");
+        span.textContent = tarefa.texto;
+        if (tarefa.concluida) {
+            span.classList.toggle('concluida');
+        }
+        const button = document.createElement("button");
+        button.textContent = 'Remover';
+        button.addEventListener('click', () => removerTarefa(tarefa.id));
+
+        li.appendChild(inp);
+        li.appendChild(span);
+        li.appendChild(button);
+        list.appendChild(li)
     })
 }//Incompleta
 
 //
-form.addEventListener("submit", (evento) =>{
-    evento.preventDefault();
-    if(input.value.Trim() == ""){
+form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (input.value.trim() == "") {
         return;
     }
+    adicionarTarefa(input.value.trim());
+    input.value = " ";
 });
+
+renderizarTarefas();
